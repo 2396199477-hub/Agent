@@ -1,0 +1,8 @@
+# IronPurge for Fish Pocket — DSH bundle layer.
+# Installed into the app's profile by the Fish Pocket plugin manager. The entry
+# is a pure-JavaScript runtime plugin; no host files are edited and nothing spawns.
+- insert:
+    - id: iron-purge
+      name: dsh-iron-purge-fish-pocket
+      config:
+        enabled: true

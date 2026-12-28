@@ -1,0 +1,44 @@
+{
+  "name": "dsh-iron-purge-fish-pocket",
+  "version": "0.3.0-fp.4",
+  "type": "module",
+  "description": "IronPurge for Fish Pocket 0.3.0-fp.4: runtime operator prompt, capability protocol, technical modes with Skill Library v2, refusal retry, full sensitive-term mask on every attempt, live toggle with immediate host-disable handling and diagnostics. Installs through the Fish Pocket plugin manager as a pure-JavaScript DSH bundle.",
+  "license": "MIT",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "index.mjs",
+    "host-platform.mjs",
+    "toggle.mjs",
+    "settings.mjs",
+    "status.mjs",
+    "technical.mjs",
+    "prompt.mjs",
+    "default-prompt.md",
+    "vendor",
+    "skills",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "listedByDefault": true
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "fish-pocket",
+    "iron-purge",
+    "ios"
+  ]
+}
