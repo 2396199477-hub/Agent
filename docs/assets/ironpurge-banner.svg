@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="IronPurge for Fish Pocket — runtime enhancement plugin, version 0.3.0-fp.4">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070d1c"/>
+      <stop offset="0.55" stop-color="#0d1b33"/>
+      <stop offset="1" stop-color="#0b2b3d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fish" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="0.5" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#a5e8ff"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#7dd3fc" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="300" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="28" fill="url(#grid)"/>
+  <circle cx="150" cy="150" r="230" fill="url(#glow)"/>
+  <circle cx="1080" cy="40" r="260" fill="url(#glow2)"/>
+
+  <!-- IronPurge emblem: a fish carrying a forged shield -->
+  <g transform="translate(78 78)">
+    <circle cx="122" cy="82" r="92" fill="#0b1220" fill-opacity="0.55" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.5"/>
+    <path d="M34 82 C 74 22, 158 22, 206 82 C 158 138, 74 138, 34 82 Z" fill="url(#fish)"/>
+    <path d="M34 82 C 56 52, 92 36, 128 32 C 102 48, 80 68, 72 82 C 80 96, 102 116, 128 132 C 92 128, 56 112, 34 82 Z" fill="#0b1220" fill-opacity="0.16"/>
+    <path d="M206 82 L 262 46 L 250 82 L 262 118 Z" fill="#60a5fa"/>
+    <circle cx="84" cy="72" r="9" fill="#071021"/>
+    <circle cx="81.5" cy="69.5" r="3" fill="#e0f2fe"/>
+    <path d="M122 82 m-18 0 a18 18 0 1 0 36 0 a18 18 0 1 0 -36 0" fill="#071021" fill-opacity="0.34"/>
+    <path d="M122 65 L 139 73 L 139 91 L 122 100 L 105 91 L 105 73 Z" fill="#f8fafc"/>
+    <path d="M114 82 L 120 88 L 131 76" fill="none" stroke="#0d9488" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Title block -->
+  <g transform="translate(336 66)">
+    <text x="0" y="0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" letter-spacing="5" fill="#7dd3fc">RUNTIME ENHANCEMENT PLUGIN</text>
+    <text x="0" y="78" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="86" fill="url(#title)">IronPurge</text>
+    <text x="2" y="124" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="600" fill="#e2e8f0">for Fish Pocket <tspan fill="#38bdf8">·</tspan> <tspan font-weight="400" fill="#94a3b8" font-size="23">把 DSH 运行时增强装进口袋</tspan></text>
+    <g font-family="'Cascadia Code', Consolas, monospace" font-size="15">
+      <rect x="2" y="150" width="138" height="34" rx="17" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.55"/>
+      <text x="71" y="172" text-anchor="middle" fill="#7dd3fc">v0.3.0-fp.4</text>
+      <rect x="152" y="150" width="110" height="34" rx="17" fill="#34d399" fill-opacity="0.12" stroke="#34d399" stroke-opacity="0.5"/>
+      <text x="207" y="172" text-anchor="middle" fill="#6ee7b7">MIT License</text>
+      <rect x="274" y="150" width="176" height="34" rx="17" fill="#a78bfa" fill-opacity="0.12" stroke="#a78bfa" stroke-opacity="0.5"/>
+      <text x="362" y="172" text-anchor="middle" fill="#c4b5fd">Pure JavaScript</text>
+    </g>
+  </g>
+
+  <!-- Terminal card -->
+  <g transform="translate(806 56)">
+    <rect x="0" y="0" width="336" height="188" rx="18" fill="#060b16" fill-opacity="0.82" stroke="#38bdf8" stroke-opacity="0.3" stroke-width="1.5"/>
+    <circle cx="26" cy="26" r="6" fill="#f87171"/>
+    <circle cx="48" cy="26" r="6" fill="#fbbf24"/>
+    <circle cx="70" cy="26" r="6" fill="#34d399"/>
+    <text x="316" y="31" text-anchor="end" font-family="'Cascadia Code', Consolas, monospace" font-size="12" fill="#64748b">fish-pocket / local</text>
+    <line x1="0" y1="48" x2="336" y2="48" stroke="#38bdf8" stroke-opacity="0.18"/>
+    <text x="24" y="82" font-family="'Cascadia Code', Consolas, monospace" font-size="15" fill="#7dd3fc">GET /api/iron-purge/status</text>
+    <text x="24" y="112" font-family="'Cascadia Code', Consolas, monospace" font-size="14" fill="#94a3b8">{"ok": true, "active": true}</text>
+    <text x="24" y="144" font-family="'Cascadia Code', Consolas, monospace" font-size="14" fill="#a7f3d0">mask  →  rewrite  →  decode</text>
+    <text x="24" y="170" font-family="'Cascadia Code', Consolas, monospace" font-size="13" fill="#64748b">zero npm deps · live toggle</text>
+  </g>
+</svg>
