@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "updatedAt": "2027-01-01T06:38:46.137Z",
+  "totalTests": 180,
+  "testFiles": [
+    "compat-selftest.test.mjs",
+    "docs-consistency.test.mjs",
+    "lifecycle.test.mjs",
+    "p1-features.test.mjs",
+    "p10-integrity.test.mjs",
+    "p11-fix-regression.test.mjs",
+    "p12-alias-guard.test.mjs",
+    "p13-g1-skill-catalog.test.mjs",
+    "p14-g2-persistence.test.mjs",
+    "p15-g3-stability.test.mjs",
+    "p16-g4-compat.test.mjs",
+    "p17-g5-diagnostics.test.mjs",
+    "p18-g6-install-audit.test.mjs",
+    "p2-features.test.mjs",
+    "p3-features.test.mjs",
+    "p4-features.test.mjs",
+    "p5-features.test.mjs",
+    "p6-audit-acceptance.test.mjs",
+    "p7-features.test.mjs",
+    "p8-trust-baseline.test.mjs",
+    "p9-immutability.test.mjs",
+    "refusal-detect.test.mjs",
+    "routes.test.mjs",
+    "sensitive-mask.test.mjs",
+    "settings-toggle.test.mjs",
+    "telemetry.test.mjs"
+  ],
+  "changeLog": [
+    {
+      "date": "2026-12-31",
+      "reason": "provisional baseline set before F2 final count (to be updated with test-baseline.mjs after p9/p10 are added)",
+      "totalBefore": 130,
+      "totalAfter": 130,
+      "filesAdded": [
+        "p9-immutability.test.mjs",
+        "p10-integrity.test.mjs"
+      ],
+      "filesRemoved": []
+    },
+    {
+      "date": "2026-12-31",
+      "reason": "F batch: add p9-immutability (3) and p10-integrity (6) regression tests for F1/F2; 130 -> 139",
+      "totalBefore": 130,
+      "totalAfter": 139,
+      "filesAdded": [],
+      "filesRemoved": []
+    },
+    {
+      "date": "2026-12-31",
+      "reason": "F1-R/F2-R: add p11-fix-regression.test.mjs (8 negative/regression cases: pack arg conflicts + exclusive create concurrency + Windows path checks, test-baseline green-run/atomic/--total refusal); 139 -> 147",
+      "totalBefore": 139,
+      "totalAfter": 147,
+      "filesAdded": [],
+      "filesRemoved": []
+    },
+    {
+      "date": "2026-12-31",
+      "reason": "F1-R supplement: add p12-alias-guard.test.mjs (5 regression cases: existing outputs/hard-link aliases, junction alias, exclusive fresh scratch + repeat refusal, abnormal output paths, real-repo same-volume hard links); 147 -> 152",
+      "totalBefore": 147,
+      "totalAfter": 152,
+      "filesAdded": [],
+      "filesRemoved": []
+    },
+    {
+      "date": "2026-12-31",
+      "reason": "G1/G2/G3 fp.14: add p13-g1-skill-catalog (3), p14-g2-persistence (5), p15-g3-stability (4) and scripts/soak.mjs; 152 -> 164",
+      "totalBefore": 152,
+      "totalAfter": 164,
+      "filesAdded": [],
+      "filesRemoved": []
+    },
+    {
+      "date": "2026-12-31",
+      "reason": "G4/G5/G6 fp.15: add p16-g4-compat (4), p17-g5-diagnostics (4), p18-g6-install-audit (4) and scripts/install-audit.mjs; 164 -> 176",
+      "totalBefore": 164,
+      "totalAfter": 176,
+      "filesAdded": [],
+      "filesRemoved": []
+    },
+    {
+      "date": "2027-01-01",
+      "reason": "G6-R1/R2: install-audit full 29 runtime files + SKILLS_DIR_COUNT/NOT_FILES; p18 4->8 tests; 176 -> 180",
+      "totalBefore": 176,
+      "totalAfter": 180,
+      "filesAdded": [],
+      "filesRemoved": []
+    }
+  ]
+}

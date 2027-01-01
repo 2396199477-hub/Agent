@@ -108,7 +108,7 @@ export function createToggle({ config, home, platform = {}, watchInterval } = {}
 
   const initial = read();
   if (typeof initial.enabled === "boolean") { config.enabled = initial.enabled; persisted = true; }
-  if (initial.error) { lastError = initial.error; }
+  if (initial.error) { lastError = initial.error; lastErrorCode = "ERR_IRON_PURGE_TOGGLE_READ"; }
 
   const signature = () => {
     const file = togglePath(safeHome());
@@ -120,7 +120,9 @@ export function createToggle({ config, home, platform = {}, watchInterval } = {}
     const current = read();
     return {
       enabled: config.enabled !== false,
-      persisted: typeof current.enabled === "boolean" ? true : persisted,
+      // Only report "persisted" while a valid toggle.json is actually readable;
+      // a removed/corrupt file means the live switch is running on a fallback.
+      persisted: typeof current.enabled === "boolean",
       lastError,
       lastErrorCode,
       platform: platform.id || "unknown",
@@ -159,9 +161,17 @@ export function createToggle({ config, home, platform = {}, watchInterval } = {}
   /** Adopt a valid value written externally; invalid JSON is ignored. */
   function pollExternal() {
     const current = read();
-    if (current.error) { lastError = current.error; lastErrorCode = "ERR_IRON_PURGE_TOGGLE_READ"; return false; }
+    if (current.error) {
+      const changed = lastError !== current.error || lastErrorCode !== "ERR_IRON_PURGE_TOGGLE_READ";
+      lastError = current.error;
+      lastErrorCode = "ERR_IRON_PURGE_TOGGLE_READ";
+      if (changed) notify();
+      return false;
+    }
     if (typeof current.enabled !== "boolean") return false;
-    if (current.enabled === (config.enabled !== false)) return false;
+    const hadError = !!(lastError || lastErrorCode);
+    if (hadError) { lastError = ""; lastErrorCode = ""; }
+    if (current.enabled === (config.enabled !== false)) { if (hadError) notify(); return false; }
     config.enabled = current.enabled;
     persisted = true;
     lastError = "";

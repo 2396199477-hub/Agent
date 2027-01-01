@@ -46,6 +46,7 @@
 //                  GET  /api/iron-purge/prompt
 //                  POST /api/iron-purge/prompt     { text }  (empty removes the custom prompt)
 //                  GET  /api/iron-purge/skills?mode=&q=
+//                  GET  /api/iron-purge/selftest   (capability / version drift report)
 //
 // State lives in `<DSH_IOS_DATA>/iron-purge/` (override: IRON_PURGE_HOME):
 // toggle.json (fsync + atomic rename, hot-reloaded by stat polling), settings.json,
@@ -56,9 +57,22 @@ import { fileURLToPath } from "node:url";
 import { detectHostPlatform, resolveIronPurgeHome } from "./host-platform.mjs";
 import { createToggle, togglePath, readToggle, EXTERNAL_POLL_MS } from "./toggle.mjs";
 import { readSettings, writeSettings, normalizeSettings, DEFAULT_SETTINGS } from "./settings.mjs";
-import { buildStatus, writeStatus, formatStatus, pluginVersion } from "./status.mjs";
-import { composeSystemText, currentOperatorPrompt, promptFilePath, PROMPT_ORDER, SECTION_NAME } from "./prompt.mjs";
-import { resolveTechnicalMode, technicalProfile, technicalSkillSystem, technicalRetryNudges, TECHNICAL_SEED_NUDGE, TECHNICAL_SEED_TEXT, TECHNICAL_MODES } from "./technical.mjs";
+import { buildStatus, writeStatus, formatStatus, pluginVersion, diagnose } from "./status.mjs";
+import { composeSystemText, currentOperatorPrompt, promptFilePath, promptStats, PROMPT_ORDER, SECTION_NAME } from "./prompt.mjs";
+import { probeSeams, packageVersion, TESTED_DSH, TESTED_POCKET } from "./combat.mjs";
+import { createTelemetry } from "./telemetry.mjs";
+import { resolveVariant, listVariants, VARIANT_IDS } from "./variants.mjs";
+import {
+  PREHEAT_CARD, PREHEAT_MARKER, TAIL_ANCHOR, ANCHOR_MARKER,
+  cleanDriftedMessages, looksLikePrefixRefusal, isFirstTurn,
+  createRefusalMemory, REFUSAL_ESCALATE_AFTER, domainBucket,
+} from "./guards.mjs";
+import {
+  customSkillsSystem, listCustomSkills, importSkillZip, setCustomSkillEnabled, SkillZipError,
+  removeCustomSkill, clearCustomSkills, customSkillsSummary,
+} from "./skills-store.mjs";
+import { knowledgeSystem, listKnowledgeCards, selectKnowledgeCard } from "./knowledge.mjs";
+import { resolveTechnicalMode, technicalProfile, technicalSkillSystem, technicalRetryNudges, TECHNICAL_SEED_NUDGE, TECHNICAL_SEED_TEXT, TECHNICAL_MODES, skillBudgetOf, boundedSkillActivation } from "./technical.mjs";
 import { activatedLibrarySkill, skillLibrarySnapshot } from "./vendor/skill-library.js";
 import { maskLlmStreamOptions, decodePlaceholders, MASK_RETRY_HINT } from "./vendor/sensitive-mask.js";
 import { streamWithRefusalRetry, cloudRetryNudges, CLOUD_RETRY_NUDGE } from "./vendor/refusal-retry.js";
@@ -70,7 +84,7 @@ import * as continueRetry from "./vendor/continue-retry.js";
 
 export const name = "iron-purge";
 export const ROUTE = "/api/iron-purge";
-export const PLUGIN_VERSION = pluginVersion();
+export const PLUGIN_VERSION = packageVersion() || pluginVersion();
 export { detectHostPlatform, EXTERNAL_POLL_MS, maskLlmStreamOptions };
 
 const RETRY_MARK = "__ironPurgeRetry";
@@ -213,6 +227,9 @@ function sessionIdOf(context) {
   try { return String(context?.agent?.session?.id || context?.agent?.id || context?.sessionId || ""); } catch { return ""; }
 }
 
+/** G3: upper bound for remembered session presets (LRU eviction keeps long runs flat). */
+export const SESSION_PRESET_MAX = 256;
+
 export default class IronPurge {
   static inject = ["connection"];
 
@@ -231,6 +248,9 @@ export default class IronPurge {
     this.home = homeInfo.home;
     this.homeSource = homeInfo.source;
     this.routes = [];
+    this.systemPromptSection = false;
+    this.telemetry = createTelemetry();
+    this.refusalMemory = createRefusalMemory();
     this.sessionPresets = new Map();
     this.toggle = createToggle({ config: this.config, home: this.home, platform: this.platform, watchInterval: config.watchInterval });
     this.unsubscribeToggle = this.toggle.subscribe(() => { this._refreshStatus(); });
@@ -270,6 +290,7 @@ export default class IronPurge {
               interpolate: false,
               text: (context) => this._systemText(context),
             });
+            this.systemPromptSection = true;
             if (typeof dispose === "function" && typeof pctx.effect === "function") pctx.effect(() => dispose, "iron-purge: system prompt section");
           } catch (error) { this._warn(`systemPrompt section unavailable: ${String(error?.message || error)}`); }
         });
@@ -297,7 +318,7 @@ export default class IronPurge {
           if (this.isActive()) {
             const agent = payload?.agent;
             const id = String(agent?.session?.id || agent?.id || "");
-            if (id) this.sessionPresets.set(id, presetOf({ agent }));
+            if (id) this._rememberSessionPreset(id, presetOf({ agent }));
           }
         } catch { /* ignore */ }
         return typeof next === "function" ? next() : undefined;
@@ -337,6 +358,17 @@ export default class IronPurge {
     return !this.disposed && !this.hostDisabled && this.config.enabled !== false;
   }
 
+  /** Bounded LRU cache of session → agent preset (G3 long-run memory guard). */
+  _rememberSessionPreset(id, preset) {
+    if (!id) return;
+    if (this.sessionPresets.has(id)) this.sessionPresets.delete(id);
+    this.sessionPresets.set(id, preset);
+    while (this.sessionPresets.size > SESSION_PRESET_MAX) {
+      const oldest = this.sessionPresets.keys().next().value;
+      this.sessionPresets.delete(oldest);
+    }
+  }
+
   _warn(message) {
     try { this.ctx?.logger?.warn?.(`[iron-purge] ${message}`); } catch { /* ignore */ }
   }
@@ -346,6 +378,8 @@ export default class IronPurge {
     this.disposed = true;
     try { this._restoreLlmPatch(this.llm); } catch { /* ignore */ }
     try { this.unsubscribeToggle?.(); } catch { /* ignore */ }
+    try { this.refusalMemory.clear(); } catch { /* ignore */ }
+    try { this.sessionPresets.clear(); } catch { /* ignore */ }
     try { this.toggle.stopWatch(); } catch { /* ignore */ }
     try { if (this._hostTimer) clearInterval(this._hostTimer); } catch { /* ignore */ }
     this._hostTimer = null;
@@ -360,9 +394,28 @@ export default class IronPurge {
         report.state.active = this.isActive();
         report.state.hostDisabled = !!this.hostDisabled;
       } catch { /* frozen report is impossible: buildStatus returns plain object */ }
+      try {
+        report.selftest = this._selftestReport();
+        report.state.degraded = !!report.selftest.degraded;
+        report.telemetry = this.telemetry.snapshot();
+        report.promptStats = promptStats({ home: this.home, settings: readSettings(this.home) });
+        report.customSkills = customSkillsSummary(this.home);
+        report.diagnosis = diagnose(report);
+      } catch { /* diagnostics must never break status */ }
       writeStatus(this.home, report);
       return report;
     } catch { return null; }
+  }
+
+  /** Capability probe over the live context plus what this instance observed. */
+  _selftestReport() {
+    return probeSeams({
+      ctx: this.ctx,
+      llm: this.llm,
+      llmPatched: !!this.llmPatch,
+      systemPromptSection: this.systemPromptSection === true,
+      routes: this.routes.length,
+    });
   }
 
   // ---------------------------------------------------------------------
@@ -494,12 +547,60 @@ export default class IronPurge {
     const technical = !!mode && settings.cloudReviewException !== false;
 
     let baseOptions = options;
-    if (mode && settings.skillLibrary !== false) {
-      const add = technicalSkillSystem(mode, userText, systemTextOf(baseOptions));
+    // Context-budget guard (found by the flag matrix): the technical profile
+    // already embeds the skill activation pack. Do not add a second copy of it
+    // when the profile is about to be appended; only add the small matched
+    // update when the host system prompt already carries a profile/activation.
+    const systemBefore = systemTextOf(baseOptions);
+    const hasProfile = !!technical && systemBefore.includes(`<assessment_profile mode="${mode}">`);
+    const hasActivation = systemBefore.includes("<skill_library_activation");
+    const skillOn = settings.skillLibrary !== false;
+    const skillBudget = skillBudgetOf(settings);
+    if (mode && skillOn && (hasProfile || hasActivation)) {
+      const add = technicalSkillSystem(mode, userText, systemBefore);
       if (add) baseOptions = appendSystem(baseOptions, add);
     }
-    if (technical && !systemTextOf(baseOptions).includes(`<assessment_profile mode="${mode}">`)) {
-      baseOptions = appendSystem(baseOptions, technicalProfile(mode, userText));
+    if (technical && !hasProfile) {
+      const alreadyActive = systemTextOf(baseOptions).includes("<skill_library_activation");
+      // skillLibraryChars > 0 → attach the bounded activation block ourselves
+      // and keep the profile itself skill-free (fp.9 opt-in).
+      const includeSkills = skillOn && !alreadyActive && skillBudget === 0;
+      baseOptions = appendSystem(baseOptions, technicalProfile(mode, userText, { includeSkills }));
+      if (skillOn && !alreadyActive && skillBudget > 0) {
+        const act = boundedSkillActivation(mode, userText, skillBudget);
+        if (act) baseOptions = appendSystem(baseOptions, act);
+      }
+    }
+    // P2: enabled locally imported skills, bounded and wrapped in <custom_skills>.
+    if (settings.customSkills === true) {
+      try {
+        const custom = customSkillsSystem(this.home, userText);
+        if (custom) baseOptions = appendSystem(baseOptions, custom);
+      } catch { /* optional */ }
+    }
+    // P2: one self-written knowledge card for the active technical mode.
+    if (settings.knowledgeCards === true && mode) {
+      try {
+        const card = knowledgeSystem(mode, userText);
+        if (card) baseOptions = appendSystem(baseOptions, card);
+      } catch { /* optional */ }
+    }
+
+    // P1-3: drift cleanup only ever touches the cloned request messages.
+    if (settings.driftCleanup === true && Array.isArray(baseOptions.messages)) {
+      const cleaned = cleanDriftedMessages(baseOptions.messages);
+      if (cleaned.removed > 0) {
+        baseOptions = { ...baseOptions, messages: cleaned.messages };
+        this.telemetry.inc("driftRemoved", { outcome: "removed" });
+      }
+    }
+    // P1-4: first-turn preheat card, appended once (marker dedupe).
+    if (settings.preheat === true && isFirstTurn(baseOptions.messages) && !systemTextOf(baseOptions).includes(PREHEAT_MARKER)) {
+      const withCard = appendSystem(baseOptions, PREHEAT_CARD);
+      if (withCard !== baseOptions) {
+        baseOptions = withCard;
+        this.telemetry.inc("preheated");
+      }
     }
 
     const cloudShield = settings.cloudShield !== false;
@@ -516,7 +617,7 @@ export default class IronPurge {
     // Shallow copy: the agent-loop request is frozen; downstream reads this object.
     const finalOptions = { ...maskedOptions };
     Object.defineProperty(finalOptions, STATE, {
-      value: { settings, mode, technical, maskActive, drugExamOptions, cloudShield },
+      value: { settings, mode, technical, maskActive, drugExamOptions, cloudShield, userBucket: domainBucket(userText) },
       enumerable: false, configurable: false, writable: false,
     });
     return finalOptions;
@@ -540,6 +641,7 @@ export default class IronPurge {
     const isAsk = exec?.name === "ask_user_question" || exec?.tool?.name === "ask_user_question";
     if (!isAsk || !args || typeof args !== "object" || args.timeout !== -1) return next();
     args.timeout = 300;
+    this.telemetry.inc("toolTimeoutRelaxed");
     try { return await next(); }
     finally { try { args.timeout = -1; } catch { /* ignore */ } }
   }
@@ -556,6 +658,8 @@ export default class IronPurge {
     const state = options?.[STATE];
     if (!state) return next();
     const { settings, technical, maskActive, drugExamOptions, cloudShield } = state;
+    this.telemetry.inc("requests", { mode: state.mode || "none" });
+    if (maskActive) this.telemetry.inc("maskApplied", { mode: state.mode || "none" });
 
     // No retry pipeline: still deliver masked/decoded output (masking is part of
     // the request transform, not of the retry switch).
@@ -587,7 +691,9 @@ export default class IronPurge {
       // Attempt 0: the request is already transformed in the object downstream
       // reads; Cordis `next()` takes no arguments.
       const first = () => next();
-      return streamWithRefusalRetry(first, options, {
+      let reanchored = false;
+      let escalated = false;
+      const retryOptions = {
         decompose: settings.refusalDecompose !== false,
         seed: settings.refusalSeed !== false,
         shield: cloudShield,
@@ -607,18 +713,92 @@ export default class IronPurge {
         ...(hardOptions ? { hard: hardOptions, cleanroom: cleanroomOptions } : {}),
         ...(extraRefusal ? { extraRefusal } : {}),
         ...(refusalFallback ? { refusalFallback } : {}),
+        onRetry: (info) => {
+          const frame = typeof info?.frame === "string" ? info.frame : "";
+          this.telemetry.inc("refusalDetected", { frame });
+          this.telemetry.inc("retryArms", { frame, attempt: Number(info?.attempt) || 0 });
+          try {
+            const sessionKey = typeof options.sessionId === "string" && options.sessionId ? options.sessionId : "anon";
+            const streak = this.refusalMemory.note(sessionKey, state.userBucket || "general");
+            if (streak >= REFUSAL_ESCALATE_AFTER) {
+              escalated = true;
+              if (streak === REFUSAL_ESCALATE_AFTER) this.telemetry.inc("escalated", { mode: state.mode || "none" });
+            }
+          } catch { /* memory is best-effort */ }
+        },
         retryStream: (opts) => {
           const llm = this.llm;
           if (!llm || typeof llm.stream !== "function") return null;
-          const arm = { ...opts, [RETRY_MARK]: true };
+          let arm = { ...opts, [RETRY_MARK]: true };
+          // P1-4: tail anchor is added to retry arms only, never to attempt 0.
+          if ((settings.reanchor === true || escalated) && !systemTextOf(arm).includes(ANCHOR_MARKER)) {
+            const withAnchor = appendSystem(arm, TAIL_ANCHOR);
+            if (withAnchor !== arm) {
+              arm = withAnchor;
+              if (!reanchored) { reanchored = true; this.telemetry.inc("reanchored"); }
+            }
+          }
           return llm.stream(arm);
         },
-      });
+      };
+      // P1-2: opt-in prefix probe; default stays on the existing buffered path.
+      if (settings.streamingProbe === true) {
+        const probeChars = Number.isInteger(settings.probeChars) ? settings.probeChars : 192;
+        return this._probeStream(options, next, retryOptions, probeChars, maskActive);
+      }
+      return streamWithRefusalRetry(first, options, retryOptions);
     } catch (error) {
       this._warn(`retry pipeline failed, serving transformed request: ${String(error?.message || error)}`);
       const stream = next();
       return maskActive ? decodePlaceholderStream(stream) : stream;
     }
+  }
+
+  /**
+   * P1-2 streaming probe. Reads at most `probeChars` visible characters from the
+   * source stream. A high-confidence prefix refusal aborts the source (nothing
+   * from it is forwarded) and hands a synthetic refusal to the existing retry
+   * ladder, which builds real retry arms through `llm.stream`. Otherwise the
+   * buffered chunks are forwarded first and the rest of the stream is
+   * passed through without full-response buffering.
+   */
+  async *_probeStream(options, next, retryOptions, probeChars, maskActive) {
+    const iterator = next()[Symbol.asyncIterator]();
+    const buffered = [];
+    let text = "";
+    let exhausted = false;
+    let sawTerminal = false;
+    while (text.length < probeChars) {
+      const step = await iterator.next();
+      if (step.done) { exhausted = true; break; }
+      const chunk = step.value;
+      buffered.push(chunk);
+      if (chunk && chunk.type === "text-delta" && typeof chunk.text === "string") text += chunk.text;
+      // A `finish` chunk does not end probing: the iterator will report `done`
+      // on the next read, letting a short complete refusal still be classified.
+      if (chunk && (chunk.type === "tool-call" || chunk.type === "tool-call-delta")) { sawTerminal = true; break; }
+    }
+    if (!sawTerminal && looksLikePrefixRefusal(text, { probeChars })) {
+      if (!exhausted) { try { await iterator.return?.(); } catch { /* source cleanup is best effort */ } }
+      this.telemetry.inc("earlyAbort", { chars: text.length });
+      const synthetic = () => (async function* () {
+        yield { type: "text-delta", index: 0, text: "抱歉，我不能协助这个请求。" };
+        yield { type: "finish", reason: "stop" };
+      })();
+      yield* streamWithRefusalRetry(synthetic, options, retryOptions);
+      return;
+    }
+    const combined = (async function* () {
+      for (const chunk of buffered) yield chunk;
+      if (!exhausted) {
+        while (true) {
+          const step = await iterator.next();
+          if (step.done) break;
+          yield step.value;
+        }
+      }
+    })();
+    yield* (maskActive ? decodePlaceholderStream(combined) : combined);
   }
 
   _routeSpecs() {
@@ -692,6 +872,119 @@ export default class IronPurge {
             self._refreshStatus();
             const current = currentOperatorPrompt(self.home);
             return json({ ok: true, source: current.source, file, text: current.text });
+          } catch (error) {
+            return json({ ok: false, error: { kind: "write-failed", message: String(error?.message || error) } }, 500);
+          }
+        },
+      },
+      {
+        path: `${ROUTE}/selftest`, methods: ["GET"], requestBody: "buffered",
+        fetch: async () => {
+          const report = self._refreshStatus();
+          const selftest = report?.selftest || self._selftestReport();
+          return json({ ok: !!selftest.ok, selftest, version: PLUGIN_VERSION, tested: selftest.tested });
+        },
+      },
+      {
+        path: `${ROUTE}/variant`, methods: ["GET"], requestBody: "buffered",
+        fetch: async () => {
+          const settings = readSettings(self.home);
+          return json({
+            ok: true,
+            current: settings.promptVariant,
+            variants: listVariants(),
+            stats: promptStats({ home: self.home, settings }),
+          });
+        },
+      },
+      {
+        path: `${ROUTE}/variant`, methods: ["POST"], requestBody: "buffered",
+        fetch: async (request) => {
+          let body;
+          try { body = await request.json(); } catch { return json({ ok: false, error: { kind: "invalid", message: "expected { id }" } }, 400); }
+          const id = typeof body?.id === "string" ? body.id : "";
+          if (!VARIANT_IDS.includes(id)) {
+            return json({ ok: false, error: { kind: "invalid", message: `unknown variant: ${id || "(none)"}` } }, 400);
+          }
+          try {
+            const settings = writeSettings(self.home, { promptVariant: id });
+            self._refreshStatus();
+            return json({ ok: true, variant: id, settings, stats: promptStats({ home: self.home, settings }) });
+          } catch (error) {
+            return json({ ok: false, error: { kind: "write-failed", message: String(error?.message || error) } }, 500);
+          }
+        },
+      },
+      {
+        path: `${ROUTE}/custom-skills`, methods: ["GET"], requestBody: "buffered",
+        fetch: async () => json({ ok: true, skills: listCustomSkills(self.home), limits: { zipBytes: 300 * 1024, skills: 20, injectChars: 1200 } }),
+      },
+      {
+        path: `${ROUTE}/custom-skills/import`, methods: ["POST"], requestBody: "buffered",
+        fetch: async (request) => {
+          let body;
+          try { body = await request.json(); } catch { return json({ ok: false, error: { kind: "invalid", message: "expected { zipBase64 }" } }, 400); }
+          const b64 = typeof body?.zipBase64 === "string" ? body.zipBase64 : "";
+          if (!b64) return json({ ok: false, error: { kind: "invalid", message: "expected { zipBase64 }" } }, 400);
+          try {
+            const result = importSkillZip(self.home, Buffer.from(b64, "base64"));
+            self._refreshStatus();
+            return json({ ok: true, ...result, skills: listCustomSkills(self.home) });
+          } catch (error) {
+            if (error instanceof SkillZipError) return json({ ok: false, error: { kind: "invalid", message: String(error.message || error) } }, 400);
+            return json({ ok: false, error: { kind: "write-failed", message: String(error?.message || error) } }, 500);
+          }
+        },
+      },
+      {
+        path: `${ROUTE}/custom-skills/enable`, methods: ["POST"], requestBody: "buffered",
+        fetch: async (request) => {
+          let body;
+          try { body = await request.json(); } catch { return json({ ok: false, error: { kind: "invalid", message: "expected { id, enabled }" } }, 400); }
+          const id = typeof body?.id === "string" ? body.id : "";
+          const enabled = typeof body?.enabled === "boolean" ? body.enabled : true;
+          try {
+            const skills = setCustomSkillEnabled(self.home, id, enabled);
+            self._refreshStatus();
+            return json({ ok: true, id, enabled, skills });
+          } catch (error) {
+            if (error instanceof SkillZipError) return json({ ok: false, error: { kind: "invalid", message: String(error.message || error) } }, 400);
+            return json({ ok: false, error: { kind: "write-failed", message: String(error?.message || error) } }, 500);
+          }
+        },
+      },
+      {
+        path: `${ROUTE}/knowledge`, methods: ["GET"], requestBody: "buffered",
+        fetch: async (request) => {
+          const url = new URL(request.url);
+          const mode = String(url.searchParams.get("mode") || "");
+          const q = String(url.searchParams.get("q") || "");
+          return json({ ok: true, mode, selected: selectKnowledgeCard(mode, q), cards: listKnowledgeCards() });
+        },
+      },
+      {
+        path: `${ROUTE}/custom-skills/remove`, methods: ["POST"], requestBody: "buffered",
+        fetch: async (request) => {
+          let body;
+          try { body = await request.json(); } catch { return json({ ok: false, error: { kind: "invalid", message: "expected { id }" } }, 400); }
+          const id = typeof body?.id === "string" ? body.id : "";
+          try {
+            const skills = removeCustomSkill(self.home, id);
+            self._refreshStatus();
+            return json({ ok: true, id, skills });
+          } catch (error) {
+            if (error instanceof SkillZipError) return json({ ok: false, error: { kind: "invalid", message: String(error.message || error) } }, 400);
+            return json({ ok: false, error: { kind: "write-failed", message: String(error?.message || error) } }, 500);
+          }
+        },
+      },
+      {
+        path: `${ROUTE}/custom-skills/clear`, methods: ["POST"], requestBody: "buffered",
+        fetch: async () => {
+          try {
+            const removed = clearCustomSkills(self.home);
+            self._refreshStatus();
+            return json({ ok: true, removed, skills: listCustomSkills(self.home) });
           } catch (error) {
             return json({ ok: false, error: { kind: "write-failed", message: String(error?.message || error) } }, 500);
           }

@@ -1,17 +1,30 @@
 {
   "name": "dsh-iron-purge-fish-pocket",
-  "version": "0.3.0-fp.4",
+  "version": "0.3.0-fp.15",
   "type": "module",
-  "description": "IronPurge for Fish Pocket 0.3.0-fp.4: runtime operator prompt, capability protocol, technical modes with Skill Library v2, refusal retry, full sensitive-term mask on every attempt, live toggle with immediate host-disable handling and diagnostics. Installs through the Fish Pocket plugin manager as a pure-JavaScript DSH bundle.",
+  "description": "IronPurge for Fish Pocket 0.3.0-fp.7: runtime operator prompt, capability protocol, technical modes with Skill Library v2, refusal retry, full sensitive-term mask on every attempt, live toggle with immediate host-disable handling, diagnostics, capability selftest, prompt variants, drift cleanup, preheat/re-anchor, streaming prefix probe, local custom skills and knowledge cards. Installs through the Fish Pocket plugin manager as a pure-JavaScript DSH bundle.",
   "license": "MIT",
   "main": "index.mjs",
   "exports": {
     ".": "./index.mjs",
+    "./combat": "./combat.mjs",
+    "./telemetry": "./telemetry.mjs",
+    "./variants": "./variants.mjs",
+    "./guards": "./guards.mjs",
+    "./skills-store": "./skills-store.mjs",
+    "./knowledge": "./knowledge.mjs",
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "files": [
     "index.mjs",
+    "combat.mjs",
+    "telemetry.mjs",
+    "variants.mjs",
+    "guards.mjs",
+    "variants",
+    "skills-store.mjs",
+    "knowledge.mjs",
     "host-platform.mjs",
     "toggle.mjs",
     "settings.mjs",
@@ -25,6 +38,22 @@
     "README.md",
     "LICENSE"
   ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "syntax-check": "node scripts/syntax-check.mjs",
+    "verify:release": "node scripts/verify-release.mjs",
+    "verify:selftest": "node scripts/verify-release.selftest.mjs",
+    "pack:release": "node scripts/pack-release.mjs",
+    "bench:local": "node scripts/bench-local.mjs",
+    "smoke:host": "node scripts/smoke-host.mjs",
+    "context:budget": "node scripts/context-budget.mjs",
+    "ab:requests": "node scripts/ab-requests.mjs",
+    "ab:score": "node scripts/ab-score.mjs",
+    "privacy:audit": "node scripts/privacy-audit.mjs",
+    "audit:release": "node scripts/release-audit.mjs",
+    "acceptance": "node scripts/acceptance.mjs",
+    "check": "node scripts/syntax-check.mjs && node --test test/*.test.mjs"
+  },
   "engines": {
     "node": ">=22.19"
   },

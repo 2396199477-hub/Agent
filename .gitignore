@@ -7,9 +7,29 @@ Thumbs.db
 
 # Local runtime and dependencies
 node_modules/
-.env.local
+.env
+.env.*
 *.log
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Local test / audit artifacts — never part of the repository or a release
+bench/
+coverage/
+.nyc_output/
+iron-purge-test-*/
+iron-purge-verify-*/
+iron-purge-profile-*/
+iron-purge-budget-*/
+iron-purge-ab-*/
+iron-purge-audit-*/
 
 # Local unpack scratch
 /tmp/
 /unpacked/
+
+# Release archives are kept on purpose (see release/SHA256SUMS); only scratch copies are ignored
+release/**/*.tmp
+release/**/*.bak

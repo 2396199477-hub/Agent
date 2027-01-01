@@ -25,3 +25,8 @@ Documents under [`dsh-iron-purge-fish-pocket/skills/`](dsh-iron-purge-fish-pocke
 - zhaoxuya520/reverse-skill
 
 Each bundled skill document remains subject to its own upstream license; the MIT license of this repository covers the original plugin code and its Fish Pocket adaptation.
+
+### Provenance of 0.3.0-fp.5
+
+- `combat.mjs`, `telemetry.mjs`, `test/`, `scripts/` and the `docs/PROVENANCE.md` notes were written for this repository and are covered by the same MIT license.
+- The architecture of **dsh-infinite-gen-n (无限N代)** was studied for general engineering ideas only (layered guards, prompt layering, warm-up/re-anchor, drift cleanup, streaming early stop, regression discipline). Its license is a non-commercial license with mandatory attribution for derivatives and is **not** compatible with MIT; therefore no source code, prompts, knowledge files, word lists, question banks, screenshots or scripts from that project are included, translated, ported or vendored here. See [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the full boundary.

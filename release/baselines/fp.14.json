@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "baselineId": "device-basic-fp.14",
+  "status": "user-reported-basic-verification-pass",
+  "recordedAt": "2027-01-01",
+  "package": "release/dsh-iron-purge-fish-pocket-0.3.0-fp.14.zip",
+  "version": "0.3.0-fp.14",
+  "bytes": 310262,
+  "sha256": "4717e74bc9045b1c52e63913a063d028724763c7c8e7afcae3dec0601fd11e7c",
+  "device": {
+    "owner": "user",
+    "model": "iPhone 15",
+    "ios": "27.3",
+    "fishPocket": "1.2.6",
+    "fishPocketNote": "用户报告的真机 Fish Pocket 版本；插件 selftest.tested.pocket 为声明矩阵 [1.2.7, 1.2.8]，本机 1.2.6 上 selftest 6/6 通过",
+    "dsh": "声明矩阵/自检测试值 [0.2.2-rc.5]（selftest.tested.dsh；报告未单独暴露实际宿主版本字符串）",
+    "cordis": "待回填（报告未暴露实际版本字符串；selftest 6 个 seam 检查全部通过）",
+    "node": "24.24.0",
+    "platform": "ios / nodemobile / inProcess=true / processPlatform=ios / polywasm / DSH_IOS_DATA"
+  },
+  "pluginLoadState": {
+    "reportedBy": "user",
+    "date": "2027-01-01",
+    "reported": "14版本真机测试正常",
+    "evidenceLevel": "basic real-device verification: HTTP selftest + status captured 2026-12-31T16:43:51Z (2027-01-01 00:43:51 +08) in iron-purge-http-selftest-report(3).md/.docx; plus user report of normal real-device use. Not a full per-item A-G checklist.",
+    "pluginDir": "/home/dsh/.plugins/dsh-iron-purge-fish-pocket",
+    "version": "0.3.0-fp.14",
+    "selftest": {
+      "http": 200,
+      "ok": true,
+      "degraded": false,
+      "failed": [],
+      "reasons": [],
+      "checksTotal": 6,
+      "checksOk": 6,
+      "checks": ["ctx.on", "ctx.effect", "ctx.inject", "systemPrompt.section", "llm.streamWithRegistration", "connection.fetch.register"],
+      "tested": { "dsh": ["0.2.2-rc.5"], "pocket": ["1.2.7", "1.2.8"] },
+      "generatedAt": "2026-12-31T16:43:51.573Z"
+    },
+    "status": {
+      "http": 200,
+      "ok": true,
+      "generatedAt": "2026-12-31T16:43:51.576Z",
+      "state": { "enabled": true, "persisted": false, "lastError": "", "lastErrorCode": "", "updatedAt": "", "active": true, "hostDisabled": false, "degraded": false },
+      "disk": { "exists": false, "enabled": null, "error": "" },
+      "routesCount": 13,
+      "routes": ["/api/iron-purge/status", "/api/iron-purge/toggle", "/api/iron-purge/settings", "/api/iron-purge/prompt", "/api/iron-purge/selftest", "/api/iron-purge/variant", "/api/iron-purge/custom-skills", "/api/iron-purge/custom-skills/import", "/api/iron-purge/custom-skills/enable", "/api/iron-purge/knowledge", "/api/iron-purge/custom-skills/remove", "/api/iron-purge/custom-skills/clear", "/api/iron-purge/skills"],
+      "settingsKeys": 25,
+      "settingsDefaultsChecked": { "promptVariant": "base", "skillLibraryChars": 0, "streamingProbe": false, "probeChars": 192, "driftCleanup": false, "preheat": false, "reanchor": false, "customSkills": false, "knowledgeCards": false },
+      "skills": { "version": 2, "total": 52, "available": 52 },
+      "telemetryCounters": { "requests": 1, "maskApplied": 1, "refusalDetected": 0, "retryArms": 0, "earlyAbort": 0, "toolTimeoutRelaxed": 0, "driftRemoved": 0, "preheated": 0, "reanchored": 0, "escalated": 0 },
+      "promptStats": { "variant": "base", "requested": "base", "fallback": false, "chars": 524, "approxTokens": 475, "budgetChars": 2000, "withinBudget": true },
+      "customSkills": { "total": 0, "enabled": 0, "chars": 0 },
+      "capabilities": { "canSpawn": false, "hasWebAssembly": true }
+    },
+    "conversation": "用户报告 fp.14 真机测试正常（正常使用）；本次报告为 HTTP selftest/status 采集，未附逐句对话记录。"
+  },
+  "observations": [
+    "G1 已在真机确认：status.skills={version:2,total:52,available:52}（fp.13 时为 total 53/available 52；失效目录项 offensive-sqli 删除后修复生效）",
+    "G2 仅验证默认状态：settings 为 25 键默认值；toggle.json 尚未落盘（persisted=false,disk.exists=false），未在真机上执行设置写入/重启恢复/损坏回退操作（由模拟测试 p14 覆盖）",
+    "G3 在本次 HTTP 快照中不可直接观测：telemetry.requests=1、maskApplied=1、其余 0，事件环 2 条；长期内存/释放由模拟测试 p15/soak 覆盖，真机长时间曲线仍待观察",
+    "此前 fp.13 真机基础验证（2026-12-31 23:35 +08）保留：release/baselines/fp.13.json（device-basic-fp.13）"
+  ],
+  "pendingBackfill": [
+    "实际宿主 DSH/Cordis 版本字符串（报告仅含声明矩阵 tested.dsh=[0.2.2-rc.5]）",
+    "G2 真机行为：经 /settings 或 /toggle 写入后重启恢复、toggle.json 落盘（persisted），以及损坏文件回退/恢复（模拟测试已覆盖）",
+    "G3 真机长时间运行真实 RSS/内存曲线与多日会话累积（当前以 Node 堆 + 结构上限代理）",
+    "opt-in 开关逐项（streamingProbe/driftCleanup/preheat/reanchor/customSkills/knowledgeCards/skillLibraryChars>0 等）、自定义技能/知识卡、回退/卸载、宿主禁用再启用",
+    "模型侧 A/B（ab-score 当前 no-results，skillLibraryChars 默认保持 0）"
+  ],
+  "evidenceFiles": ["iron-purge-http-selftest-report(3).md", "iron-purge-http-selftest-report(3).docx"],
+  "rules": "docs/DEVICE-BASELINE.md"
+}

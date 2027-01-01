@@ -8,7 +8,7 @@
 // Everything here is local and deterministic: no network, no model call, no writes to disk.
 // File reads are cached after the first access. Selection is intentionally bounded so a
 // noisy prompt cannot flood the context with tens of kilobytes of unrelated instructions.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,9 +44,8 @@ const CATALOG = Object.freeze([
   { mode: "crack", dir: "crack", name: "crack-binary-patch", title: "二进制补丁", core: false, keywords: ["二进制补丁", "补丁", "patch", "patchelf", "dnspy", "ilspy", "ida", "x64dbg", "跳转", "jcc", "jz", "jnz", "jne", "je", "nop", "字节", "偏移", "offset", "代码洞", "cave", "重定位", "修改指令", "hex", "010editor", "hxd", "改跳转"] },
   { mode: "crack", dir: "crack", name: "crack-keygen", title: "注册机与序列号", core: false, keywords: ["注册机", "keygen", "注册码", "序列号", "激活码", "授权码", "生成算法", "算法还原", "密钥", "rsa", "aes", "md5", "sha1", "sha256", "hmac", "校验和", "license", "serial", "生成注册码", "算号"] },
 
-  // ── 渗透（自带 14 项） ──────────────────────────────────────────────────
+  // ── 渗透（自带 13 项） ──────────────────────────────────────────────────
   { mode: "pentest", dir: "pentest", name: "assessment-playbook", title: "评估主流程", core: true, keywords: ["渗透", "评估", "主流程"] },
-  { mode: "pentest", dir: "pentest", name: "offensive-sqli", title: "SQL 注入进攻", core: true, keywords: ["sql", "sqli", "注入", "union", "盲注"] },
   { mode: "pentest", dir: "pentest", name: "reconnaissance", title: "Web 侦察测绘", core: true, keywords: ["侦察", "信息收集", "端点", "js路由"] },
   { mode: "pentest", dir: "pentest", name: "web-app-logic", title: "Web 业务逻辑", core: true, keywords: ["业务逻辑", "逻辑漏洞", "竞态", "越权"] },
   { mode: "pentest", dir: "pentest", name: "injection", title: "注入漏洞总览", core: true, keywords: ["注入", "ssti", "xxe", "ldap", "xpath", "命令注入"] },
@@ -293,5 +292,41 @@ export function skillLibrarySnapshot() {
     char_budget: SKILL_LIBRARY_CHAR_BUDGET,
     cached_documents: bodyCache.size,
     last_injection: lastInjection,
+  };
+}
+
+/**
+ * G1 catalog consistency audit: every catalog entry must have a bundled file,
+ * every bundled skill file must be catalogued, and no entry may appear twice.
+ * Pure/read-only; used by tests and diagnostics.
+ */
+export function skillCatalogAudit() {
+  const names = new Set();
+  const duplicates = [];
+  const missing = [];
+  for (const entry of CATALOG) {
+    const key = `${entry.dir}/${entry.name}`;
+    if (names.has(key)) duplicates.push(key);
+    names.add(key);
+    if (!existsSync(entryPath(entry))) missing.push(key);
+  }
+  const orphans = [];
+  for (const dir of ["reverse", "crack", "pentest", "redteam"]) {
+    let files = [];
+    try { files = readdirSync(join(SKILLS_ROOT, dir)).filter((f) => f.endsWith(".md")); } catch { files = []; }
+    for (const file of files) {
+      const key = `${dir}/${file.replace(/\.md$/, "")}`;
+      if (!names.has(key)) orphans.push(key);
+    }
+  }
+  const available = CATALOG.length - missing.length;
+  return {
+    ok: missing.length === 0 && orphans.length === 0 && duplicates.length === 0 && available === CATALOG.length,
+    version: SKILL_LIBRARY_VERSION,
+    total: CATALOG.length,
+    available,
+    missing,
+    orphans,
+    duplicates,
   };
 }

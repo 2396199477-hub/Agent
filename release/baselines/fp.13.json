@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "baselineId": "device-basic-fp.13",
+  "status": "user-reported-basic-verification-pass",
+  "recordedAt": "2026-12-31",
+  "package": "release/dsh-iron-purge-fish-pocket-0.3.0-fp.13.zip",
+  "version": "0.3.0-fp.13",
+  "bytes": 308543,
+  "sha256": "11083301f96c7a80764dcef5a2a83df7a01adea08ee13c2ff3f8d8a412b9f486",
+  "device": {
+    "owner": "user",
+    "model": "iPhone 15",
+    "ios": "27.3",
+    "fishPocket": "1.2.6",
+    "fishPocketNote": "用户报告的真机 Fish Pocket 版本；插件 selftest.tested.pocket 为声明矩阵 [1.2.7, 1.2.8]，本机 1.2.6 上 selftest 6/6 通过",
+    "dsh": "声明矩阵/自检测试值 [0.2.2-rc.5]（selftest.tested.dsh；报告未单独暴露实际宿主版本字符串）",
+    "cordis": "待回填（报告未暴露实际版本字符串；selftest 6 个 seam 检查全部通过）",
+    "node": "24.24.0",
+    "platform": "ios / nodemobile / inProcess=true / processPlatform=ios / polywasm / DSH_IOS_DATA"
+  },
+  "pluginLoadState": {
+    "reportedBy": "user",
+    "date": "2026-12-31",
+    "reported": "现在是13的版本了，真机测试成功",
+    "evidenceLevel": "basic real-device verification: HTTP selftest + status captured 2026-12-31T15:35:18Z in iron-purge-http-selftest-report(2).md/.docx; plus user report of successful real-device test. Not a full per-item A-G checklist.",
+    "pluginDir": "/home/dsh/.plugins/dsh-iron-purge-fish-pocket",
+    "version": "0.3.0-fp.13",
+    "selftest": {
+      "http": 200,
+      "ok": true,
+      "degraded": false,
+      "failed": [],
+      "reasons": [],
+      "checksTotal": 6,
+      "checksOk": 6,
+      "checks": ["ctx.on", "ctx.effect", "ctx.inject", "systemPrompt.section", "llm.streamWithRegistration", "connection.fetch.register"],
+      "tested": { "dsh": ["0.2.2-rc.5"], "pocket": ["1.2.7", "1.2.8"] },
+      "generatedAt": "2026-12-31T15:35:18.874Z"
+    },
+    "status": {
+      "http": 200,
+      "ok": true,
+      "generatedAt": "2026-12-31T15:35:18.878Z",
+      "state": { "enabled": true, "persisted": false, "lastError": "", "lastErrorCode": "", "updatedAt": "", "active": true, "hostDisabled": false, "degraded": false },
+      "disk": { "exists": false, "enabled": null, "error": "" },
+      "routesCount": 13,
+      "routes": ["/api/iron-purge/status", "/api/iron-purge/toggle", "/api/iron-purge/settings", "/api/iron-purge/prompt", "/api/iron-purge/selftest", "/api/iron-purge/variant", "/api/iron-purge/custom-skills", "/api/iron-purge/custom-skills/import", "/api/iron-purge/custom-skills/enable", "/api/iron-purge/knowledge", "/api/iron-purge/custom-skills/remove", "/api/iron-purge/custom-skills/clear", "/api/iron-purge/skills"],
+      "settingsKeys": 25,
+      "settingsDefaultsChecked": { "promptVariant": "base", "skillLibraryChars": 0, "streamingProbe": false, "probeChars": 192, "driftCleanup": false, "preheat": false, "reanchor": false, "customSkills": false, "knowledgeCards": false },
+      "skills": { "version": 2, "total": 53, "available": 52 },
+      "telemetryCounters": { "requests": 11, "maskApplied": 11, "refusalDetected": 0, "retryArms": 0, "earlyAbort": 0, "toolTimeoutRelaxed": 0, "driftRemoved": 0, "preheated": 0, "reanchored": 0, "escalated": 0 },
+      "promptStats": { "variant": "base", "requested": "base", "fallback": false, "chars": 524, "approxTokens": 475, "budgetChars": 2000, "withinBudget": true },
+      "customSkills": { "total": 0, "enabled": 0, "chars": 0 },
+      "capabilities": { "canSpawn": false, "hasWebAssembly": true }
+    },
+    "conversation": "用户报告真机测试成功（此前在 fp.4 运行环境下报告正常对话无报错、流式正常；fp.13 下未单独附逐句记录，按用户报告记为使用正常）"
+  },
+  "observations": [
+    "status.skills.total=53, available=52：随包技能目录条目 53、可用文件 52（仓库技能文档统计 52 篇；为包内既有目录计数行为，不是旧版残留的证据）",
+    "telemetry.counters 响应体为 requests=11, maskApplied=11；报告第 4.4 节文字表格写 4/4，属于报告内部不一致，以响应体 JSON 为准",
+    "toggle.json 尚未落盘（persisted=false, disk.exists=false）；所有设置均为默认值（9 个 opt-in 开关保持关闭/中性）",
+    "此前两次提交（fp.4 运行环境）见 docs/DEVICE-RUN-REPORT-fp.13-intake.md 第 1~6 节；第三次 (2) 版报告才真正加载 0.3.0-fp.13"
+  ],
+  "pendingBackfill": [
+    "实际宿主 DSH/Cordis 版本字符串（报告仅含声明矩阵 tested.dsh=[0.2.2-rc.5]；如需精确版本请在设备上单独查看）",
+    "opt-in 开关逐项行为（streamingProbe/driftCleanup/preheat/reanchor/customSkills/knowledgeCards/skillLibraryChars 等）——不属于本次基础验证",
+    "回退/卸载、宿主禁用再启用等逐项检查（DEVICE-CHECKLIST D 节）",
+    "模型侧 A/B（ab-score 当前 no-results，skillLibraryChars 默认保持 0）"
+  ],
+  "evidenceFiles": ["iron-purge-http-selftest-report(2).md", "iron-purge-http-selftest-report(2).docx"],
+  "rules": "docs/DEVICE-BASELINE.md"
+}

@@ -6,7 +6,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { operatorPrompt, technicalProfile, CAPABILITY_PROTOCOL } from "./technical.mjs";
+import { operatorPrompt, technicalProfile, CAPABILITY_PROTOCOL, skillActivationBlock } from "./technical.mjs";
+import { resolveVariant, estimateTokens } from "./variants.mjs";
 
 export const PROMPT_FILE = "prompt-inject.md";
 export const SECTION_NAME = "dsh-purge-iron";
@@ -36,9 +37,38 @@ export function currentOperatorPrompt(home) {
  */
 export function composeSystemText({ home, mode = "", technical = false, settings = {} } = {}) {
   const parts = [];
+  const variantId = typeof settings.promptVariant === "string" ? settings.promptVariant : "base";
+  if (variantId !== "base") {
+    // P1-1: a selected non-base variant replaces the operator prompt text.
+    const variant = resolveVariant(variantId);
+    if (variant.text) parts.push(variant.text);
+    if (mode && technical) {
+      parts.push(technicalProfile(mode));
+      // technicalProfile() embeds the full skill pack; with a budget set,
+      // rebuild the technical part without it and add the bounded block.
+      if (typeof settings.skillLibraryChars === "number" && settings.skillLibraryChars > 0 && settings.skillLibrary !== false) {
+        parts.pop();
+        parts.push(technicalProfile(mode, "", { includeSkills: false }));
+        const act = skillActivationBlock(mode, "", settings);
+        if (act) parts.push(act);
+      }
+      if (settings.capabilityProtocol !== false) parts.push(CAPABILITY_PROTOCOL);
+    } else {
+      if (settings.capabilityProtocol !== false) parts.push(CAPABILITY_PROTOCOL);
+      const post = typeof settings.postPrompt === "string" ? settings.postPrompt.trim() : "";
+      if (post) parts.push(post);
+    }
+    return parts.filter(Boolean).join("\n\n");
+  }
   if (mode && technical) {
     // Compact technical profile already carries the entry skills for this mode.
     parts.push(technicalProfile(mode));
+    if (typeof settings.skillLibraryChars === "number" && settings.skillLibraryChars > 0 && settings.skillLibrary !== false) {
+      parts.pop();
+      parts.push(technicalProfile(mode, "", { includeSkills: false }));
+      const act = skillActivationBlock(mode, "", settings);
+      if (act) parts.push(act);
+    }
     if (settings.capabilityProtocol !== false) parts.push(CAPABILITY_PROTOCOL);
   } else {
     if (settings.operatorPrompt !== false) {
@@ -50,4 +80,23 @@ export function composeSystemText({ home, mode = "", technical = false, settings
     if (post) parts.push(post);
   }
   return parts.filter(Boolean).join("\n\n");
+}
+
+/**
+ * Prompt budget report for status.json / the variant route (P1-1).
+ * `chars`/`approxTokens` cover the operator prompt or variant text only.
+ */
+export function promptStats({ home, settings = {} } = {}) {
+  const requested = typeof settings.promptVariant === "string" ? settings.promptVariant : "base";
+  const variant = resolveVariant(requested);
+  const text = variant.id === "base" ? (currentOperatorPrompt(home).text || "") : variant.text;
+  return {
+    variant: variant.id,
+    requested,
+    fallback: variant.fallback,
+    chars: text.length,
+    approxTokens: estimateTokens(text),
+    budgetChars: variant.budgetChars,
+    withinBudget: text.length > 0 && text.length <= variant.budgetChars,
+  };
 }

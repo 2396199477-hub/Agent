@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "baselineId": "device-smoke-fp.11",
+  "status": "user-reported-overall-smoke-pass",
+  "recordedAt": "2026-12-31",
+  "package": "release/dsh-iron-purge-fish-pocket-0.3.0-fp.11.zip",
+  "version": "0.3.0-fp.11",
+  "bytes": 307616,
+  "sha256": "cc5b2ed3179c08d8643c3a7b70087cb13ddfb639f2b072ce61e914def53b4051",
+  "device": {
+    "owner": "user",
+    "model": "待回填",
+    "ios": "待回填",
+    "fishPocket": "待回填",
+    "dsh": "待回填（声明矩阵：0.2.2-rc.5）",
+    "cordis": "待回填（声明矩阵：4.1）"
+  },
+  "pluginLoadState": {
+    "reportedBy": "user",
+    "date": "2026-12-31",
+    "reported": "真机测试了都没有报错，运行正常",
+    "evidenceLevel": "overall smoke (user report); per-item selftest/status output not attached — backfill pending",
+    "install": "not recorded (plugin folder dsh-iron-purge-fish-pocket, likely via in-app plugin manager)",
+    "selftest": null,
+    "status": null,
+    "degraded": null,
+    "settings": "defaults of fp.11 (all 9 opt-in keys off/neutral)"
+  },
+  "pendingBackfill": [
+    "device model / iOS / Fish Pocket / DSH / Cordis version strings",
+    "GET /api/iron-purge/selftest output (ok, checks, tested)",
+    "GET /api/iron-purge/status key fields (version, state.active, state.degraded, customSkills)",
+    "status.json copied back and smoke-host.mjs --home result",
+    "DEVICE-CHECKLIST F table (A-E ticks, optional-switch results)"
+  ],
+  "followUp": "fp.12 and fp.13 are runtime-identical to fp.11 except version metadata / plugin README / package scripts; a read-only selftest + version check on device is still recommended before promoting them to a new baseline.",
+  "rules": "docs/DEVICE-BASELINE.md"
+}

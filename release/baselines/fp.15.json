@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "baselineId": "device-basic-fp.15",
+  "status": "user-reported-basic-verification-pass",
+  "recordedAt": "2027-01-01",
+  "capturedAt": "2027-01-01T05:59:50.059Z",
+  "package": "release/dsh-iron-purge-fish-pocket-0.3.0-fp.15.zip",
+  "version": "0.3.0-fp.15",
+  "bytes": 314958,
+  "sha256": "c355c389a2987429afe9d545761c40066e69d650726fb975658387049e281a73",
+  "device": {
+    "owner": "user",
+    "model": "iPhone 15",
+    "ios": "27.3",
+    "fishPocket": "1.2.6",
+    "note": "设备信息沿用用户此前报告（报告(4) 未重复设备型号）；报告(4) 的平台字段为 ios/nodemobile、inProcess=true、Node 24.24.0",
+    "actualHostVersions": "未暴露（selftest.tested 为声明/实测矩阵，不是宿主实际版本字符串）",
+    "node": "24.24.0",
+    "platform": "ios / nodemobile / inProcess=true"
+  },
+  "pluginLoadState": {
+    "reportedBy": "user",
+    "reported": "15已通过真机测试",
+    "evidence": "iron-purge-http-selftest-report(4).md/.docx（内容一致：标题 0.3.0-fp.15、6 项 checks、13 路由、skills 52/52、diagnosis 5 条、compat 矩阵，无 fp.14 版本串）；采集 2027-01-01T05:59:50Z = 13:59:50 +08",
+    "version": "0.3.0-fp.15",
+    "selftest": {
+      "http": 200, "ok": true, "degraded": false, "failed": [], "reasons": [],
+      "checksTotal": 6, "checksOk": 6,
+      "checks": ["ctx.on", "ctx.effect", "ctx.inject", "systemPrompt.section", "llm.streamWithRegistration", "connection.fetch.register"],
+      "tested": { "dsh": ["0.2.2-rc.5"], "pocket": ["1.2.6", "1.2.7", "1.2.8"] },
+      "compat": { "overall": "unknown", "dshStatus": "unknown", "pocketStatus": "unknown", "matrix": { "dsh": ["0.2.2-rc.5"], "pocket": ["1.2.6", "1.2.7", "1.2.8"] }, "note": "observed=null（宿主未暴露实际版本）；按设计诚实 unknown，以 6 seam 为准" },
+      "generatedAt": "2027-01-01T05:59:50.055Z"
+    },
+    "status": {
+      "http": 200, "ok": true,
+      "generatedAt": "2027-01-01T05:59:50.059Z",
+      "state": { "enabled": true, "persisted": false, "lastError": "", "lastErrorCode": "", "updatedAt": "", "active": true, "hostDisabled": false, "degraded": false },
+      "disk": { "exists": false, "enabled": null, "error": "" },
+      "routesCount": 13,
+      "settingsKeys": 25,
+      "settingsDefaults": { "mode": "auto", "promptVariant": "base", "skillLibraryChars": 0, "streamingProbe": false, "probeChars": 192, "driftCleanup": false, "preheat": false, "reanchor": false, "customSkills": false, "knowledgeCards": false, "autoContinue": false },
+      "skills": { "version": 2, "total": 52, "available": 52 },
+      "compatPresent": true,
+      "diagnosis": [
+        { "code": "SELFTEST_OK", "level": "info" },
+        { "code": "TOGGLE_DEFAULT", "level": "info" },
+        { "code": "SKILLS_OK", "level": "info" },
+        { "code": "COMPAT_UNKNOWN", "level": "info" },
+        { "code": "HEALTHY", "level": "info" }
+      ],
+      "telemetryCounters": { "requests": 1, "maskApplied": 1, "refusalDetected": 0, "retryArms": 0, "earlyAbort": 0, "toolTimeoutRelaxed": 0, "driftRemoved": 0, "preheated": 0, "reanchored": 0, "escalated": 0 },
+      "promptStats": { "variant": "base", "requested": "base", "fallback": false, "chars": 524, "approxTokens": 475, "budgetChars": 2000, "withinBudget": true },
+      "customSkills": { "total": 0, "enabled": 0, "chars": 0 },
+      "capabilities": { "canSpawn": false, "hasWebAssembly": true }
+    },
+    "conversation": "用户报告“15已通过真机测试”；本次证据为 HTTP selftest/status，不附逐句对话记录。"
+  },
+  "observations": [
+    "G4 真机输出 compat：overall=unknown、dsh/pocket observed=null、declared 矩阵 DSH [0.2.2-rc.5]、Fish Pocket [1.2.6,1.2.7,1.2.8]；selftest.tested 与 status.compat 一致",
+    "G5 真机输出 diagnosis 5 条（SELFTEST_OK、TOGGLE_DEFAULT、SKILLS_OK、COMPAT_UNKNOWN、HEALTHY，全部 info，无 error/warn）；text 含自检摘要/设置摘要/兼容性/诊断段",
+    "报告(4) 的 TOGGLE_DEFAULT.action 与 text 中显示 ⟦P135⟧（源文案应为“持久化”）；疑似报告采集链路对文本做了占位遮盖，不影响诊断结构与本机测试；采集方式待确认",
+    "G1 技能库仍为 52/52（fp.14 修复保持）；G2 真机仅默认状态（persisted=false、toggle.json 未落盘、无错误）；G3 本次 HTTP 瞬时快照 requests=1/maskApplied=1，不能证明长时内存曲线；G6 install-audit 为 dev 工具，HTTP 报告未执行",
+    "此前 fp.14 基线（device-basic-fp.14）保留为历史已验证；fp.13/fp.11 保留历史"
+  ],
+  "pendingBackfill": [
+    "实际宿主 DSH/Cordis 与 Fish Pocket 版本字符串自动采集（compat 目前 unknown）",
+    "G4 在 Fish Pocket 1.2.6 之外真实版本（1.2.5/1.2.9/1.3.x）的行为",
+    "G2 真机写操作→重启恢复/损坏回退/只读失败回滚",
+    "G3 真机长时间真实 RSS/Jetsam 与多日会话",
+    "G5 原生 UI 渲染效果与 ⟦P135⟧ 占位符的采集链路确认",
+    "G6 真机直接运行 install-audit 或真实插件管理器失败回滚",
+    "opt-in 逐项（streamingProbe/driftCleanup/preheat/reanchor/customSkills/knowledgeCards/skillLibraryChars>0）、回退/卸载、宿主禁用再启用",
+    "模型侧 A/B（ab-score no-results，skillLibraryChars 默认 0）；fp.15 下逐句对话/流式记录"
+  ],
+  "evidenceFiles": ["iron-purge-http-selftest-report(4).md", "iron-purge-http-selftest-report(4).docx"],
+  "rules": "docs/DEVICE-BASELINE.md"
+}
